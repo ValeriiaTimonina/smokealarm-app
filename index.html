@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smoke Alarm</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 400px;
+      margin: 50px auto;
+      padding: 20px;
+      text-align: center;
+      background: #f0f0f0;
+    }
+    h1 { color: #d32f2f; }
+    button {
+      background: #1976d2;
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      font-size: 18px;
+      border-radius: 8px;
+      margin: 10px;
+      cursor: pointer;
+    }
+    button:disabled { background: #ccc; }
+    #status {
+      margin: 20px;
+      padding: 15px;
+      background: white;
+      border-radius: 8px;
+    }
+    input {
+      padding: 15px;
+      font-size: 18px;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      width: 150px;
+      text-align: center;
+    }
+    .success { color: green; }
+    .error { color: red; }
+  </style>
+</head>
+<body>
+  <h1>🔥 Smoke Alarm</h1>
+  
+  <button id="connectBtn" onclick="connect()">Připojit</button>
+  
+  <div id="status">Nepřipojeno</div>
+  
+  <input type="text" id="password" placeholder="Heslo">
+  <br>
+  <button id="sendBtn" onclick="sendPassword()" disabled>Vypnout alarm</button>
+
+  <script>
+    let device, characteristic;
+    const SERVICE_UUID = "12345678-1234-1234-1234-123456789abc";
+    const CHAR_UUID = "87654321-4321-4321-4321-cba987654321";
+
+    async function connect() {
+      try {
+        document.getElementById('status').textContent = "Hledám...";
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: "SmokeAlarm" }],
+          optionalServices: [SERVICE_UUID]
+        });
+        
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        characteristic = await service.getCharacteristic(CHAR_UUID);
+        
+        document.getElementById('status').innerHTML = "<span class='success'>✓ Připojeno k SmokeAlarm</span>";
+        document.getElementById('sendBtn').disabled = false;
+        document.getElementById('connectBtn').textContent = "Připojeno";
+        document.getElementById('connectBtn').disabled = true;
+      } catch(e) {
+        document.getElementById('status').innerHTML = "<span class='error'>Chyba: " + e.message + "</span>";
+      }
+    }
+
+    async function sendPassword() {
+      const pwd = document.getElementById('password').value;
+      if(!pwd) {
+        alert("Zadej heslo!");
+        return;
+      }
+      try {
+        const encoder = new TextEncoder();
+        await characteristic.writeValue(encoder.encode(pwd));
+        document.getElementById('status').innerHTML = "<span class='success'>✓ Heslo odesláno!</span>";
+      } catch(e) {
+        document.getElementById('status').innerHTML = "<span class='error'>Chyba: " + e.message + "</span>";
+      }
+    }
+  </script>
+</body>
+</html>
